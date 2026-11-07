@@ -14,7 +14,8 @@
 - **仓库**：`https://github.com/WyattCode/XScreen`，**私有**。0.3.31 及之前的 8 个提交都在 2026-10-20 一天内完成，0.3.32 是第 9 个（2026-11-02）。star / fork / issue 均为 0 是 11-01 那轮核实的数字，本轮未复核（`gh` 可用，登录态未再确认）。
 - **发布资产**：每个版本 6 个（Setup.exe、blockmap、latest.yml、ZIP 便携版、逐文件清单、SHA256SUMS.txt）。0.3.31-r2 那一份三方对齐（本机文件 / `release/SHA256SUMS.txt` / `docs/release-verification-0.3.31-r2.json`）；0.3.32 目前只有 `release/` 下的本地文件，没有进 git 的验证记录。
 - **版本**：应用 **0.3.32**，安装器文件版本 `0.3.32.0`（`electron-builder.yml` 的 `buildVersion`）。0.3.32 全是界面尺寸与布局修复：滑轨轨道加粗到 10px、滑块 26px、修偏左 9 逻辑像素、窗口最小高度 680→900、紧凑模式阈值提到 1010 使其可达、浅色主题滑块改深色、次要按钮补 hover/pressed、托盘分组判据改为遍历全部可写控件。用户可见的说明在 `docs/RELEASE-0.3.32.md`，改动经过在 `docs/REVIEW-2-20261101.md` 和 `docs/REVIEW-3-20261102.md`（后者记了 5 个真问题和 624 条断言）。**产品边界没有变**，见第六节。
-- **最新发布：0.3.32 只提交了一半就停住**。HEAD = `47a59f5`「Release XScreen 0.3.32 with a rebuilt slider rail and layout fixes」，工作区干净、没有未合并分支，但 `main` **领先 `origin/main` 一个提交**，**没有 `v0.3.32` 标签**（`git describe --tags` 给出 `v0.3.31-r2-1-g47a59f5`）。上一轮说的"标签、HEAD、`origin/main` 三者同为 `508b96c`"只对 0.3.31-r2 成立，那一版仍是**最后一个真正闭合的发布**。跟踪文件 127 个。
+- **0.3.32 有一个已确认的界面缺陷，源码已修但产物没有重出**：三列标题在 175% 缩放下削顶、锐度图标只剩一个尖角，根因是 `MainWindow.cs:761,830` 写死的表头行高。见第十三节。
+- **最新发布：0.3.32，已于 11-08 晚闭合**（见 12.6）。HEAD = `47a59f5`「Release XScreen 0.3.32 with a rebuilt slider rail and layout fixes」，工作区干净、没有未合并分支，这一轮先把标签与验证记录补上：`main` 已推送到 `409536b`，注解标签 `v0.3.32` 已建、已推送，`docs/release-verification-0.3.32.json` 已提交，GitHub 发布也带六件资产发出去了。上一轮说的"标签、HEAD、`origin/main` 三者同为 `508b96c`"只对 0.3.31-r2 成立，那一版仍是**最后一个真正闭合的发布**。跟踪文件 127 个。
 - **发布证据这一轮少了一层**：`release/verification.json` 记 0.3.32 已打包——`XScreen Setup 0.3.32.exe` 67,181,858 字节、SHA256 `270af07c…dcc35`、payload 523 文件、`payloadUnchanged: true`。但 `release/` 整个被 `.gitignore` 的 `/*` 挡住，**`docs/release-verification-0.3.32.json` 不存在**，而 0.3.31 那一轮是有的。0.3.32 的发布证据目前只在这台机器上。
 - **本机安装**：`D:\Apps\XScreen` 现在是**实机装上去的 0.3.32**（2026-11-02）。HKCU 有卸载登记 `XScreen 0.3.32`，键名 `89f32412-8419-574a-a05f-81788692eca6`，`UninstallString` 为 `"D:\Apps\XScreen\Uninstall XScreen.exe" /currentuser`；`InstallLocation` 与 `InstallDate` 是空的，HKLM 两处仍无条目。目录里递归共 526 个文件，`Microsoft.Windows.Workloads.Resources_ec.dll` **依然缺失**（见 5.2）。
 - **最后一次真实运行**：2026-11-02 16:47–16:48，日志 `D:\Apps\XScreen\runtime-data/app.log`（27 条）。那次**有真实硬件写入**：显示器音量 `0x62` 60→50，写后回读相符（`parameter-readback-match … fullDisplayRecovery=unconfirmed`），累计 `nativeReadAttempts=11 / nativeWriteAttempts=2`。同一次启动日志写的是 "Starting XScreen **0.3.31** LIVE"，那是硬编码字符串在骗人，见 5.4。
@@ -64,7 +65,8 @@ dotnet run --project tests/XScreen.OfflineSafety -c Release
 dotnet run --project tests/XScreen.InteractionChecks -c Release
 dotnet run --project tests/XScreen.DiagnosticsChecks -c Release -- artifacts/diagnostics-checks.json
 dotnet run --project tests/XScreen.OsdChecks -c Release -- . artifacts/osd-checks.json
-dotnet publish tests/XScreen.ReviewChecks -c Release -o artifacts/XScreen-regression-<version> -p:NuGetAudit=false
+# 必须显式传 -p:XScreenVersion：不传时默认 0.3.31，宿主链接的是旧成品 dll（见第八节）
+dotnet publish tests/XScreen.ReviewChecks -c Release -o artifacts/XScreen-regression-<version> -p:XScreenVersion=<version> -p:NuGetAudit=false
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Test-XScreenOfflineUi.ps1 -RunName <新名字>
 
 # 3. 打包（ZIP + 逐文件清单 + SHA256，拒绝覆盖已存在的版本目录）
@@ -165,14 +167,15 @@ python scripts/Test-XScreenInstallerBehavior.py --report artifacts/installer-beh
 
 按优先级排：
 
-1. **把 0.3.32 真正发出去**。现在仓库里有一个「Release XScreen 0.3.32」的提交，GitHub 上却没有任何对应的东西：给它打 `v0.3.32` 标签、推 `main`（领先一个提交）、按 0.3.31 的格式把 `release/verification.json` 落成 `docs/release-verification-0.3.32.json` 并提交，再核对六个发布资产是否都上传。推送和打标签是别人看得见的动作，动手前跟用户确认。
-2. **跑完整离线回归**。0.3.32 那轮跑过 ReviewChecks 的 13 个场景、624 条断言（`docs/REVIEW-3-20261102.md` 第五节），但 `XScreen.Acceptance`、`XScreen.OfflineSafety`、`XScreen.InteractionChecks`、`XScreen.DiagnosticsChecks`、`XScreen.OsdChecks` 这五个独立工程在 11-01 之后没有重跑记录，而 `XScreen.slnx` 里后三个根本没登记（5.3）。第 3 节那串命令按现在的 SDK 是能全跑的。
+1. ~~把 0.3.32 真正发出去~~ **已完成（2026-11-08 晚）**：`409536b` 提交验证记录、`v0.3.32` 注解标签、`main` 推送、GitHub 发布与六件资产，见 12.6。
+2. ~~跑完整离线回归~~ **已完成（2026-11-08 深夜，见 13.3）**：六个独立工程 + 14 个界面场景（新增 `--channel-metrics`）共 650 条断言全绿、native 0/0；但要记住 11-08 白天那次连的是 0.3.31 成品 dll（12.1 更正）。当时还缺的记录是： `XScreen.Acceptance`、`XScreen.OfflineSafety`、`XScreen.InteractionChecks`、`XScreen.DiagnosticsChecks`、`XScreen.OsdChecks` 这五个独立工程在 11-01 之后没有重跑记录，而 `XScreen.slnx` 里后三个根本没登记（5.3）。第 3 节那串命令按现在的 SDK 是能全跑的。
 3. **真实卸载 → 重装 → 跨版本升级验收**。卸载器至今没执行过，`RELEASE-0.3.32.md` 里"卸载保留设置、日志和其他用户文件"这句话目前是空头承诺。重点三处：卸载后 HKCU 登记是否清干净、`%LOCALAPPDATA%\XScreen\` 的三个偏好文件是否留下、以及 5.2(b) 的空 `InstallLocation` 在升级时是否导致旧文件残留。这台机器已经装好 0.3.32，是做这件事的现成条件。
-4. **修掉 5.4 的启动日志硬编码**。让 `Program.cs:28` 从程序集版本读，而不是再手改一次字符串。改它要重走第 3 节完整流程，因为会打破源码与 `release/` 产物的一致性（10.7）。
+4. ~~修掉 5.4 的启动日志硬编码~~ **代码已改（2026-11-08 深夜，见 13.1）**：`Program.cs:28` 现在从程序集版本读，真启动一次确认日志是 `Starting XScreen 0.3.32 LIVE`。产物没有重出，见第 9 项。
 5. **代码签名**。安装器至今未签，SmartScreen 会拦。X-SSH 那边有 `docs/signing.md` 记过选型（Azure Artifact Signing / 商业 OV），可以复用那套结论。
 6. **清理仓库卫生**（5.3）：补 `XScreen.slnx` 缺的四个工程，决定 `XScreen.Preview` 是纳入跟踪还是删掉 `预览新界面.cmd`。
 7. **`MainWindow` 的其余状态条件尚未收敛**。第十节只把三处逐字相同的守卫收成一个属性；`CanAdjust`（11 个条件）、`CanOpenReset`、`UpdateRefresh`、`EnableControls` 仍是手写组合，尚未统一。0.3.32 那轮修的三个 bug 里有两个（最小高度漂移、紧凑阈值不可达）正是这类"同一个事实写在两处"的后果，`REVIEW-3` 已把两处改为引用 `WindowStateStore.MinimumWidth/MinimumHeight`，可以照这个思路继续。
 8. **功能层面没有已授权的待做项**。想加新控制（比如色域、HDR）必须先问用户要授权，并按现有方式走 `MonitorSafetyPolicy` + 串行回读 + 离线回归。
+9. **决定这些源码改动怎么到用户手里**。第十三节修的两处（表头削顶、版本日志）都只在源码里，`release/` 与 GitHub 上的 0.3.32 产物已经发布、不能改。要么 bump 到 0.3.33 走第 3 节完整流程（9 处版本号、ZIP、安装器、标签、发布），要么明确记录"0.3.32 产物与源码不一致"。这个决定要用户点头，没人替他做。
 
 接手时先跑这几条只读命令，核对本文第一到五节还成不成立（本文已经被证伪过一次，见 11.4）：
 
@@ -188,6 +191,7 @@ Get-Content "D:\Apps\XScreen\runtime-data\app.log" | Select-Object -Last 3
 ## 八、坑
 
 - **构建产物和回归宿主必须是同一批程序集**。`Package-XScreen.ps1` 会比对哈希，不一致直接拒绝打包。改完代码要重新 `publish` 回归宿主，不能只重编主程序。
+- **回归宿主不引用 App 工程，而是按版本取成品 dll**。`tests/XScreen.ReviewChecks/XScreen.ReviewChecks.csproj:15` 用 `HintPath` = `../../artifacts/XScreen-$(XScreenVersion)-win-x64/XScreen.dll`，而 `XScreenVersion` 默认 **0.3.31**（`:9`）。不带 `-p:XScreenVersion=` 就静默测旧版界面，改 `MainWindow.cs` 完全看不出差别——11-08 白天那轮 624 条断言就是这么跑出来的（12.1 更正）。其余六个工程用 `ProjectReference`，一直是当前源码。
 - **`analysis/` 整个被 git 忽略**。所有 UI 证据、`summary.json`、旧安装器基线都在里面。换机器后 `Package-XScreen.ps1` 会因为没有证据而失败——不是脚本坏了。
 - **不要直接跑 ZIP 里的 EXE**。README 明确写了。跑就用 `运行XScreen.cmd` 或已安装副本。
 - **不要为了测试自动改显示器**。历史上出过黑屏事故（`analysis/INCIDENT-BLACK-SCREEN-20261017.md`）。所有回归都用假传输。
@@ -348,6 +352,8 @@ Get-Content "D:\Apps\XScreen\runtime-data\app.log" | Select-Object -Last 3
 
 ### 11.3 版本与发布是否闭合
 
+> 本表记的是当晚推送**之前**的状态。随后 0.3.32 已闭合，见 12.6。
+
 | 核实项 | 方法 | 结果 |
 | --- | --- | --- |
 | 提交与远端 | `git status -sb`、`git log --oneline -6` | HEAD `47a59f5`（Release 0.3.32），工作区干净，**`main` 领先 `origin/main` 一个提交** |
@@ -376,7 +382,7 @@ Get-Content "D:\Apps\XScreen\runtime-data\app.log" | Select-Object -Last 3
 
 ### 11.5 本轮结束时仍未闭合的事
 
-卸载器一次都没执行过，`RELEASE-0.3.32.md` 里"卸载保留设置、日志和其他用户文件"这句话没有实测支撑。空 `InstallLocation` 在跨版本升级时的行为只是读代码推断的，没实测。0.3.32 的标签、推送和 git 内的验证记录三项都缺。这三条分别对应第七节的发版闭合与卸载 / 升级验收两项。
+卸载器一次都没执行过，`RELEASE-0.3.32.md` 里"卸载保留设置、日志和其他用户文件"这句话没有实测支撑。空 `InstallLocation` 在跨版本升级时的行为只是读代码推断的，没实测。0.3.32 的标签、推送和 git 内的验证记录当晚已补齐，见 12.6；跨版本升级仍没测。这三条分别对应第七节的发版闭合与卸载 / 升级验收两项。
 
 ## 十二、编译 + 全套离线检查 + 真实卸载重装（2026-11-08，已实际执行）
 
@@ -388,10 +394,10 @@ Get-Content "D:\Apps\XScreen\runtime-data\app.log" | Select-Object -Last 3
 | --- | --- | --- |
 | 主程序 | `scripts/Build-XScreen.ps1 -OutputDirectory artifacts/XScreen-0.3.32-verify-20261108-win-x64` | 成功，Core / App 无警告无错误；没有覆盖发布用的产物目录 |
 | 独立工程 | `dotnet run --project tests/...` | Acceptance PASS；OfflineSafety 19；InteractionChecks 25；DiagnosticsChecks 23；OsdChecks 187；另加 TrayChecks 61。全部 exit=0，真实读写 0/0 |
-| 界面场景 | `artifacts/XScreen-regression-verify-20261108/XScreen.Review.exe <报告> <场景>`，13 个 | **624 条断言、0 失败、native 0/0**。逐场景 44 / 29 / 30 / 14 / 51 / 24 / 27 / 16 / 18 / 16 / 292 / 49 / 14，与 `docs/REVIEW-3-20261102.md` 记录的完全一致 |
+| 界面场景 | `artifacts/XScreen-regression-verify-20261108/XScreen.Review.exe <报告> <场景>`，13 个 | **624 条断言、0 失败、native 0/0**。逐场景 44 / 29 / 30 / 14 / 51 / 24 / 27 / 16 / 18 / 16 / 292 / 49 / 14，与 `docs/REVIEW-3-20261102.md` 记录的完全一致。**更正：这一行的宿主是 `dotnet publish` 不带 `-p:XScreenVersion` 发布的，链接的是 `artifacts/XScreen-0.3.31-win-x64/XScreen.dll`，所以它复核的是 0.3.31 的界面，不能当作 0.3.32 界面的证据**（原因见第八节）。真按当前源码重跑见 13.3。 |
 | 汇总 | `artifacts/verify-20261108-scenarios/results.txt` 与同名 `*.json` | 13 行记录，全部 exit=0 |
 
-`src/*.cs` 一个字节都没改，所以这套结果等于给 0.3.32 的现有源码 + 现有安装包重新签了一次健康证明。
+六个独立工程用 `ProjectReference`，编译期就是当前源码，所以那几行确实等于给 0.3.32 源码重签了健康证明；界面场景那一行不是，见上一行的更正。
 
 ### 12.2 真实卸载：项目史上第一次执行卸载器
 
@@ -429,3 +435,63 @@ Get-Content "D:\Apps\XScreen\runtime-data\app.log" | Select-Object -Last 3
 ### 12.5 还没验的
 
 跨版本升级仍未实测，而且条件没变好：登记回到 `InstallLocation` 为空，升级会走 `packaging/functions.nsh:9-13` 的"没有旧版本"分支、跳过旧文件清理。要真验证必须先让登记写上 `InstallLocation`，那是 NSIS 侧的代码改动，不是测试能绕过的。
+
+### 12.6 发布闭合（11-08 晚，对外可见的动作）
+
+- 提交 `409536b`：新增 `docs/release-verification-0.3.32.json` 并把第十二节写进本文。`main` 已推送（`508b96c..409536b`，其中含 0.3.32 的发布提交）。
+- 注解标签 `v0.3.32` 指向 `987a6a5`，已推送。
+- GitHub 发布 https://github.com/WyattCode/XScreen/releases/tag/v0.3.32 ，标题「XScreen 0.3.32」，正文取 `docs/RELEASE-0.3.32.md`，已成为 Latest。
+- 六件资产来自两处：安装器三件在 `release/`，ZIP 与逐文件清单在 `artifacts/releases/v0.3.32/`。上传前复制到 `artifacts/releases/v0.3.32-assets/` 并改成 0.3.31 用过的短横线名（`XScreen-Setup-0.3.32.exe` 等），因为 `SHA256SUMS.txt` 里的文件名必须与资产名逐字一致。
+- **安装器侧的 458 字节 `SHA256SUMS.txt` 是这一轮重新生成的**：`Package-XScreen.ps1` 只写 ZIP 那一条（94 字节那份，`Package-XScreen.ps1:67`），0.3.31 的六条目版本一直没有脚本生成，是手工产物。生成方式：对暂存目录内除自身以外的文件逐行写 `sha256 + 两个空格 + 文件名`。
+- 验证记录里第一次把 `installerExecuted` / `uninstallerExecuted` / `formalApplicationStarted` 写成 `true`，并把四条真机缺陷写进 `defects`；安装包仍未代码签名。
+
+## 十三、表头削顶缺陷的全面修复（2026-11-08 深夜）
+
+起因是用户贴了一张三列标题的截图问"你发现这个界面有什么问题了吗"。第一次判断只盯着锐度图标，看漏了标题；第二张放大图和真屏对照才定到位。
+
+### 13.1 缺陷与根因
+
+三列（亮度 / 显示器音量 / 锐度）标题的上缘被削掉笔画，**真屏 175% 缩放下**最明显："亮"的亠、"显"的日、"锐"的丷、"度"的广点都缺上半；第三列的锐度图标只剩一个悬空尖角，空心三角的底边看不见。
+
+根因只有一处：**`MainWindow.cs:761` 与 `:830` 写死的表头行高比里面装的内容矮**。
+
+| 行 | 装的东西 | 需要的行框（实测） | 原来给的高（normal / compact） | 改后 |
+| --- | --- | --- | --- | --- |
+| 0 | 28px 图标字形（亮度、音量）或 30×30 SVG（锐度） | 28 / 30 | 28 / 22 | 34 / 30 |
+| 1 | 26px SemiBold 中文标题 | **34.58** | 30 / 26 | 36 / 36 |
+| 2 | 13px 说明 | 17.29 | 20 / 18 | 22 / 20 |
+
+26px 中文（微软雅黑）单行的实测量是 34.58px，行却只有 30px（紧凑 26px）。同处 `View.MinHeight` 从 620/500 抬到 640/520，让滑轨拿到的竖向空间不少于改动前（normal 248→254，compact 仍顶在 180 上限），否则改行高等于把滑轨压短 14-20px。
+
+`MainWindow.cs:759-760` 那条注释本来就是这个坑的前车之鉴：反馈行 26px 时"ascenders and descenders 被压成一团"，当时把那一行抬到 32/34，但图标行 28 和标题行 30 还踩在同一条线上。**全应用只有这一处用写死的像素行高**（其余 `RowDefinitions` 全是 Auto/Star）。
+
+顺带确认 `Assets/Sharpness.svg` 里写死的 `fill="#E50046"` 与 `Palette.Accent`（`MainWindow.cs:704`，`Brush(229,0,70)`）当前是同一个值，且 `Palette.Apply` 不随主题改 Accent，所以颜色本身不算缺陷；但它是手工对应的、没有东西连着它，于是加了一条断言看住（13.2）。
+
+### 13.2 为什么 624 条断言没抓到，以及新增的覆盖
+
+`--ui-alignment` 量的是第二页（编辑器页）的控件是否溢出视口；主页面三列的表头一条断言都没有，行内裁切也不属于"溢出视口"。
+
+新增 `tests/XScreen.ReviewChecks/ChannelMetrics.cs`，场景开关 `--channel-metrics`，**26 条断言**：每个通道三个表头行带必须装得下它实际量的内容高度（TextBlock 按 `Ceiling(FontSize*1.35)`，图标按 `FontSize` / `Height`），图标行 ≥30 且标题行 ≥34，`Sharpness.svg` 的 fill 必须等于 `Palette.Accent`，全程 native 0/0。normal（1220×1080）与 compact（1000×800）各测一遍，各出一张截图。
+
+**先复现再修**：改界面代码之前跑这个场景，25 条里 **15 条失败**——标题 needed 35.1 / 行 30；compact 下 28px 图标 arranged 22 / 行 22；锐度 Image needed 30 / 行 28。改后 26 条 **0 失败**。
+
+写这个场景时自己踩过两次：取静态字段 `Palette.Accent` 只给了 `BindingFlags.Instance`（取到 null 才抛 NRE，`Program.cs:75` 那个 `Members` 常量不含 Static），以及一开始拿 `ActualHeight` 而不是行带去比——Grid 不裁子元素，`ActualHeight` 报告的是元素自己的测量值，看不出裁切。
+
+### 13.3 重跑（这次宿主连的是真源码）
+
+按第八节那条新坑的用法：`Build-XScreen.ps1 -OutputDirectory artifacts/XScreen-0.3.32-metrics-win-x64` 之后 `dotnet publish tests/XScreen.ReviewChecks -c Release -p:XScreenVersion=0.3.32-metrics -o artifacts/XScreen-regression-metrics`。成品 `XScreen.dll` 与宿主里那份时间戳一致才算数（这次两边都是 06:04:05）。
+
+- 14 个场景（原 13 + `--channel-metrics`）：**650 条断言、0 失败、native 0/0**，逐场景 26 / 44 / 29 / 30 / 14 / 51 / 24 / 27 / 16 / 18 / 16 / 292 / 49 / 14。记录在 `artifacts/verify-metrics-scenarios/results.txt`，批处理 `artifacts/run-verify-scenarios-0.3.32-metrics.ps1`（不进 git）。
+- 六个独立工程全绿：Acceptance PASS、OfflineSafety 19、InteractionChecks 25、DiagnosticsChecks 23、OsdChecks 187、TrayChecks 61。
+- **真启动一次**（`artifacts/XScreen-0.3.32-metrics-win-x64/XScreen.exe`，只读路径）：日志首条 `Starting XScreen 0.3.32 LIVE; startup performs reads only.`，版本日志修生效；那次 `nativeReadAttempts=1 / nativeWriteAttempts=0`。
+- 真屏 175% 对照：`artifacts/live-before-0.3.32-header.png`（旧产物，标题削顶、只剩尖角）对 `artifacts/live-after-header.png`（改后，标题完整、三角有底边）。另有一组 100% 的 `header-before.png` / `header-fixed-normal.png` / `header-fixed-compact.png`——100% 下症状轻得多，**只看 100% 的回归截图会以为没问题**，这是个教训。
+
+### 13.4 这一轮的边界与遗留
+
+改的代码：`Program.cs:28`（版本读自程序集）、`MainWindow.cs:747,761,763,829,830`（行高与 `View.MinHeight`）、新增 `ChannelMetrics.cs` 与 `ReviewChecks/Program.cs` 的场景接线。
+
+没做：除提交之外没有对外动作；`release/`、`artifacts/XScreen-0.3.32-win-x64` 和已发布的 GitHub 产物一个字没动。这一轮构建全落在 `XScreen-0.3.32-metrics-win-x64` / `XScreen-regression-metrics` / `verify-metrics-scenarios` 里。遗留就是第七节第 9 项：版本策略要用户定。
+
+安装器侧的检查（`Test-XScreenInstaller.py`、`Test-XScreenInstallerBehavior.py`）这一轮仍然没跑，两个 python 都没有 `pefile`。
+
+**给下一个接手人的追加坑**：往这份文档追加中文内容时，不要用 PowerShell 的 here-string 把中文塞进命令行——命令文本经代码页转手后中文会成乱码、换行还会被吞（这一节第一次写出来就是 318 行乱码）。做法是先用编辑工具把段落写成一个 markdown 文件，再用 PowerShell 以 `[IO.File]::ReadAllText/WriteAllText` 拼进去，命令本身保持纯 ASCII。

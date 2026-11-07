@@ -744,7 +744,7 @@ sealed class ControlChannel
     ControlIntent? inFlight;
     string confirmedFeedback = "等待读取";
     public ControlSpec Spec { get; }
-    public Grid View { get; } = new() { RowSpacing = 5, MinHeight = 620 };
+    public Grid View { get; } = new() { RowSpacing = 5, MinHeight = 640 };
     public Slider Slider { get; }
     public TextBlock Feedback { get; } = MainWindow.Text("等待读取", 12);
     public uint Current => edit.Confirmed;
@@ -758,7 +758,9 @@ sealed class ControlChannel
         Spec = spec; changed = onChanged; editChanged = onEditChanged;
         // The feedback line needs a full text row; at 26px its ascenders and descenders were
 // clipped into a single smear.
-        foreach (double h in new double[] { 28, 30, 20, 110, 32, -1, 32, 46, 34 }) View.RowDefinitions.Add(new() { Height = h < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(h) });
+        // The two header bands must clear a 26px Chinese title (line box 34.6px) and the header glyph at
+        // 28-30px; MinHeight was raised with them so the rail keeps the height it had before.
+        foreach (double h in new double[] { 34, 36, 22, 110, 32, -1, 32, 46, 34 }) View.RowDefinitions.Add(new() { Height = h < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(h) });
         if (spec.Code == 0x87) Put(new Image { Source = new SvgImageSource(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Sharpness.svg"))), Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Center }, 0);
         else Put(new FontIcon { Glyph = spec.Code == 0x10 ? "\uE706" : "\uE767", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 28, Foreground = Palette.Accent, HorizontalAlignment = HorizontalAlignment.Center }, 0);
         var title = MainWindow.Text(spec.Name, 26, true); title.HorizontalAlignment = HorizontalAlignment.Center; Put(title, 1);
@@ -824,8 +826,8 @@ sealed class ControlChannel
     void Put(FrameworkElement e, int row) { Grid.SetRow(e, row); e.HorizontalAlignment = HorizontalAlignment.Center; View.Children.Add(e); }
     public void Compact(bool compact)
     {
-        value.FontSize = compact ? 72 : 96; View.MinHeight = compact ? 500 : 620; View.RowSpacing = compact ? 4 : 5;
-        double[] h = compact ? [22, 26, 18, 82, 26, -1, 26, 36, 30] : [28, 30, 20, 110, 32, -1, 32, 46, 34];
+        value.FontSize = compact ? 72 : 96; View.MinHeight = compact ? 520 : 640; View.RowSpacing = compact ? 4 : 5;
+        double[] h = compact ? [30, 36, 20, 82, 26, -1, 26, 36, 30] : [34, 36, 22, 110, 32, -1, 32, 46, 34];
         for (int i = 0; i < h.Length; i++) View.RowDefinitions[i].Height = h[i] < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(h[i]);
         Slider.MinHeight = compact ? 90 : 140; Slider.MaxHeight = compact ? 180 : 320;
         // The left margin compensates the template's built-in track offset; it is a constant

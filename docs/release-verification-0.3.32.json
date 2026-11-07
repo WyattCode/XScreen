@@ -24,7 +24,8 @@
       "XScreen.OsdChecks": 187,
       "XScreen.TrayChecks": 61
     },
-    "build": "artifacts/XScreen-0.3.32-verify-20261108-win-x64，XScreen.Core 与 XScreen.App 均 0 警告 0 错误"
+    "build": "artifacts/XScreen-0.3.32-verify-20261108-win-x64，XScreen.Core 与 XScreen.App 均 0 警告 0 错误",
+  "regressionCaveat": "2026-11-08 上午那次回归宿主是用 dotnet publish 不带 -p:XScreenVersion 发布的（默认 0.3.31），链接的是 artifacts/XScreen-0.3.31-win-x64/XScreen.dll，所以上面这 624 条断言复核的是 0.3.31 的界面，不构成 0.3.32 界面的证据。按当前源码重跑在 2026-11-08 深夜：14 个场景 650 条断言、0 失败、native 0/0，见 docs/HANDOVER.md 第十三节。"
   },
   "installerOfflineChecks": {
     "reRunOn20261108": false,
@@ -69,7 +70,8 @@
     "卸载不删除开始菜单的 XScreen\\XScreen.lnk，其目标 D:\\Apps\\XScreen\\XScreen.exe 已被删除，成为死链接。",
     "卸载保留 runtime-data 但清除卸载登记，导致重装到同一目录被安装包守卫拒绝：「该文件夹已有其他内容。请选择空的 XScreen 文件夹，或已登记的 XScreen 安装目录。」用户只能删除目录（连带丢失被保留的日志）或改装到别处。",
     "装机缺少 Microsoft.Windows.Workloads.Resources_ec.dll：同一个安装包全新安装复现，ZIP 与打包 stage 目录里都有该文件，安装后没有。原因未查明（NSIS 文件清单或防病毒拦截）。",
-    "src/XScreen.App/Program.cs:28 的启动日志硬编码 \"0.3.31\"，在 0.3.32 的装机上仍显示 0.3.31，无断言覆盖。"
+    "src/XScreen.App/Program.cs:28 的启动日志硬编码 \"0.3.31\"，在 0.3.32 的装机上仍显示 0.3.31，无断言覆盖。",
+  "表头行高窄于其内容：26px 中文标题的实测行框 34.58px，而该行为 30px（紧凑 26px）；图标行 28px 却装 28-30px 的图标。真屏 175% 缩放下三列标题削顶、锐度空心三角只剩尖角。已发布产物未修；源码已于 2026-11-08 改为 34/36/22（紧凑 30/36/20），并由新增场景 --channel-metrics（26 条断言）覆盖，见 docs/HANDOVER.md 第十三节。"
   ],
   "codeSigning": "unsigned",
   "assets": [
