@@ -5,8 +5,12 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/XScreen.Acceptance/XScreen.Acceptance.csproj" />
+    <Project Path="tests/XScreen.DiagnosticsChecks/XScreen.DiagnosticsChecks.csproj" />
+    <Project Path="tests/XScreen.InteractionChecks/XScreen.InteractionChecks.csproj" />
     <Project Path="tests/XScreen.OfflineSafety/XScreen.OfflineSafety.csproj" />
     <Project Path="tests/XScreen.OsdChecks/XScreen.OsdChecks.csproj" />
+    <Project Path="tests/XScreen.PreviewChecks/XScreen.PreviewChecks.csproj" />
+    <Project Path="tests/XScreen.ReviewChecks/XScreen.ReviewChecks.csproj" />
     <Project Path="tests/XScreen.TrayChecks/XScreen.TrayChecks.csproj" />
   </Folder>
 </Solution>
