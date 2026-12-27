@@ -1,0 +1,90 @@
+{
+  "tag": "v0.3.33",
+  "installerFileVersion": "0.3.33.0",
+  "applicationVersion": "0.3.33",
+  "applicationPayloadChanged": true,
+  "payloadFiles": 523,
+  "packager": "electron-builder",
+  "packagerVersion": "26.15.3",
+  "packagerMode": "prepackaged native WinUI",
+  "releaseNotes": "docs/RELEASE-0.3.33.md",
+  "offlineRegression": {
+    "date": "2026-11-08",
+    "uiScenarios": 25,
+    "uiAssertions": 755,
+    "failures": 0,
+    "realMonitorReads": 0,
+    "realMonitorWrites": 0,
+    "report": "analysis/evidence/rel_0_3_33_final/summary.json",
+    "reportNote": "证据目录受 .gitignore 排除，仅存本机；25 个场景各有独立 JSON 报告与截图，exitCode 全为 0。",
+    "testProjects": {
+      "XScreen.Acceptance": "pass",
+      "XScreen.OfflineSafety": 19,
+      "XScreen.InteractionChecks": 25,
+      "XScreen.DiagnosticsChecks": 23,
+      "XScreen.OsdChecks": 187,
+      "XScreen.TrayChecks": 61
+    },
+    "testProjectsProvenance": "六工程结果引自 docs/RELEASE-0.3.33.md（2026-11-08 会话记录）；本机未找到对应证据目录，2026-12-27 未能复跑（当前主机无 .NET SDK）。已发布载荷与 2026-11-08 回归宿主字节一致：XScreen.dll 7656a5da0c2d93c60d053169c54c00dd4f4bf76289ddc75dec2bfad848536852 与 XScreen.Core.dll 75dde81157e2bff89ac9eb4375879ab9fe86955655473b151a37c5727be98296 在 artifacts/XScreen-0.3.33-win-x64 和 artifacts/XScreen-regression-0.3.33 两目录相同，755 项场景断言直接覆盖已发布二进制。",
+    "build": "artifacts/XScreen-0.3.33-win-x64（2026-11-08 dotnet publish，XScreen.Core 与 XScreen.App 均 0 警告 0 错误）；2026-12-27 构建安装包时逐文件核验载荷未变（release/verification.json payloadUnchanged=true，payloadFiles=523）。"
+  },
+  "installerOfflineChecks": {
+    "reRunOn20261227": true,
+    "staticChecks": 554,
+    "behaviorCases": 64,
+    "failures": 0,
+    "payloadFiles": 523,
+    "reports": ["artifacts/installer-checks.json", "artifacts/installer-behavior-checks.json"],
+    "reason": "2026-12-27 本机安装 Python 3.12.10 + pefile 后，对本轮构建的 XScreen Setup 0.3.33.exe 全新执行 Test-XScreenInstaller.py 与 Test-XScreenInstallerBehavior.py。0.3.32 曾因缺 pefile 跳过（沿用 0.3.31-r2 结果），本轮起恢复直接验证。"
+  },
+  "installerExecuted": false,
+  "uninstallerExecuted": false,
+  "formalApplicationStarted": false,
+  "realMachineVerification": {
+    "executed": false,
+    "note": "0.3.33 安装包与卸载器未在本机执行；最近一次真实执行是 2026-11-08 的 0.3.32（见 docs/release-verification-0.3.32.json）。2026-12-27 本机观察：D:\\Apps\\XScreen 为无登记的 0.3.32 遗留载荷（431 项，含 runtime-data）；HKCU 的 Uninstall\\89f32412-8419-574a-a05f-81788692eca6 与 Software\\89f32412-8419-574a-a05f-81788692eca6（INSTALL_REGISTRY_KEY）登记均不存在，开始菜单 XScreen 目录已消失；装机目录仍缺 Microsoft.Windows.Workloads.Resources_ec.dll（缺陷 3 可复现）。"
+  },
+  "defects": [
+    "卸载不删除开始菜单的 XScreen\\XScreen.lnk，其目标 D:\\Apps\\XScreen\\XScreen.exe 已随卸载删除，成为死链接。（0.3.32 记录，0.3.33 仍存在；0.3.33-r1 修复目标：卸载时无条件删除安装器自有类别目录内的两个已知链接名。）",
+    "卸载保留 runtime-data 但清除卸载登记，重装到同一目录被安装包目录守卫拒绝：「该文件夹已有其他内容。请选择空的 XScreen 文件夹，或已登记的 XScreen 安装目录。」（0.3.32 记录，0.3.33 仍存在；0.3.33-r1 修复目标：守卫放行顶层 runtime-data 目录。）",
+    "装机缺少 Microsoft.Windows.Workloads.Resources_ec.dll：同一个安装包全新安装复现，ZIP 与打包 stage 清单里都有该文件，安装后没有。2026-12-27 在本机 0.3.32 遗留载荷中复现（文件缺失）。原因未查明（NSIS 文件清单或防病毒拦截）。（0.3.32 记录，0.3.33 未处理。）"
+  ],
+  "resolvedNotes": [
+    "0.3.32 记录的「启动日志硬编码 0.3.31」与「三列表头行高裁切」已在 0.3.33 修复（见 docs/RELEASE-0.3.33.md 与新增 channel-metrics 场景）。",
+    "2026-12-27 澄清：0.3.32 验证记录中 registry.installLocation 为空不是缺陷。electron-builder 模板 multiUser.nsh 以 !define /ifndef 定义 INSTALL_REGISTRY_KEY=Software\\{guid} 与 UNINSTALL_REGISTRY_KEY=Uninstall\\{guid}，是两个不同的键；标准模板 registryAddInstallInfo 总是把 InstallLocation 写入前者，而 2026-11-08 的取证只抓取了 Uninstall 键，未抓 Software\\89f32412-… 键。反证：2026-11-08 真实卸载成功——卸载器目录校验要求从同一键读到的 InstallLocation 等于 $INSTDIR，否则中止。升级清理路径（XScreenRemovePreviousVersion）读取同一键，不受影响。"
+  ],
+  "codeSigning": "unsigned",
+  "assets": [
+    {
+      "name": "XScreen-Setup-0.3.33.exe",
+      "size": 67182127,
+      "sha256": "e0de2d44a7e254fdbd7cf9ef4a8d9fb201fe58f93ce8a4bd73600a9c891a0f6c"
+    },
+    {
+      "name": "XScreen-Setup-0.3.33.exe.blockmap",
+      "size": 70860,
+      "sha256": "9047899da2993c0a824894715e8a8d82bd8b5ac0c43110e2266bc5560aab118a"
+    },
+    {
+      "name": "latest.yml",
+      "size": 345,
+      "sha256": "6ac459722b708d14082c3675bc94ac16ef7a35b8ea3ca553f5a9dfdad7369b48"
+    },
+    {
+      "name": "XScreen-0.3.33-win-x64.zip",
+      "size": 89544612,
+      "sha256": "e66b66e58cdda187bcc1b5ff7a2260ad8a513120ba875d7216d4515822d11744"
+    },
+    {
+      "name": "XScreen-0.3.33-files.json",
+      "size": 136735,
+      "sha256": "01f1c71cdafabac8f29f509d4de5fd8f78135533d0b10ce1459f2807189b19e8"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 453,
+      "sha256": "9a88d0169ec69c7838b83e305cdf3efbcc46b1a09a270789329cd5bd7ffaaa53"
+    }
+  ],
+  "validationScope": "离线检查覆盖 25 个模拟 UI 场景 755 项断言（真实显示器读写 0/0，2026-11-08）与 554 项安装包静态检查、64 项 NSIS 行为回归（2026-12-27 全新执行，0 失败）。0.3.33 未在本机真实执行安装/卸载，也未做跨版本升级验收；六个独立测试工程的结果引自发布说明（2026-11-08 会话），本机无 .NET SDK 未能复跑。安装包未代码签名。"
+}
