@@ -51,7 +51,11 @@ Function ${XSCREEN_PREFIX}XScreenReadShortcut
         ; IShellLinkW::GetPath, SLGP_RAWPATH; no target resolution.
         System::Call '$1->3(w .r3, i ${NSIS_MAX_STRLEN}, p 0, i 4) i.r0'
         ${If} $0 == 0
-          GetFullPathName $XScreenLinkTarget "$3"
+          ; GetPath returns the target exactly as stored. Do not run it through
+          ; GetFullPathName: that instruction requires the target file to exist
+          ; and yields an empty string once the payload is deleted, which
+          ; silently defeated shortcut cleanup during uninstall and upgrade.
+          StrCpy $XScreenLinkTarget "$3"
         ${EndIf}
       ${EndIf}
       System::Call '$2->2()'
@@ -119,8 +123,21 @@ Function ${XSCREEN_PREFIX}XScreenValidateDirectory
     ${EndIf}
     FindFirst $0 $1 "$INSTDIR\*"
     ${DoWhile} $1 != ""
-      ${If} $1 != "."
-      ${AndIf} $1 != ".."
+      ${If} $1 == "."
+      ${OrIf} $1 == ".."
+      ${ElseIf} $1 == "runtime-data"
+        ; The uninstaller intentionally keeps runtime-data; accept it only as a
+        ; plain directory. Any other leftover entry is foreign content.
+        System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\runtime-data") i.r2'
+        StrCpy $3 0
+        ${If} $2 != -1
+          IntOp $3 $2 & 0x410 ; 0x400 reparse | 0x10 directory
+        ${EndIf}
+        ${If} $3 != 16 ; only a plain directory passes: 0x10, no reparse bit
+          FindClose $0
+          !insertmacro XScreenFail "该文件夹已有其他内容。请选择空的 XScreen 文件夹，或已登记的 XScreen 安装目录。"
+        ${EndIf}
+      ${Else}
         FindClose $0
         !insertmacro XScreenFail "该文件夹已有其他内容。请选择空的 XScreen 文件夹，或已登记的 XScreen 安装目录。"
       ${EndIf}

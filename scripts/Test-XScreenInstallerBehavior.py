@@ -208,7 +208,8 @@ class VM:
                 elif 'CloseHandle' in api: pass
                 elif 'GetFileAttributesW' in api:
                     path = self.value(re.search(r'\(w "([^"]+)"', api)[1])
-                    self.v['$0'] = str(self.dirs.get(key(path), 0x80 if self.exists(path) else -1))
+                    out = re.search(r'\)\s*i\.r(\d)', api)
+                    self.v['$' + (out[1] if out else '0')] = str(self.dirs.get(key(path), 0x80 if self.exists(path) else -1))
                 else: raise AssertionError('Unmocked native call: '+api)
             elif cmd == 'Push': self.stack.append(a[0])
             elif cmd == 'Pop': self.v[t[1]] = self.stack.pop()
@@ -338,6 +339,10 @@ def main(report):
     for path in ('D:\\', r'..\XScreen', r'\\server\share\XScreen', r'C:\Windows\Apps\XScreen', r'D:\Apps\MyXScreenTools'):
         case('reject unsafe/ambiguous path '+path, lambda p=path: directory(p, True))
     case('reject unregistered nonempty target', lambda: directory(r'D:\Apps\XScreen', True, lambda v:v.addfile(r'D:\Apps\XScreen\personal.txt')))
+    case('accept directory holding only retained runtime-data', lambda: directory(r'D:\Apps\XScreen', prepare=lambda v:v.addfile(r'D:\Apps\XScreen\runtime-data\log.txt')))
+    case('reject runtime-data that is a file, not a directory', lambda: directory(r'D:\Apps\XScreen', True, lambda v:v.addfile(r'D:\Apps\XScreen\runtime-data')))
+    case('reject runtime-data beside a foreign entry', lambda: directory(r'D:\Apps\XScreen', True, lambda v:(v.addfile(r'D:\Apps\XScreen\runtime-data\log.txt'), v.addfile(r'D:\Apps\XScreen\foreign.txt'))))
+    case('reject reparse-point runtime-data', lambda: directory(r'D:\Apps\XScreen', True, lambda v:v.dirs.update({key(r'D:\Apps\XScreen'):0x10, key(r'D:\Apps\XScreen\runtime-data'):0x410})))
     case('accept registered existing installation with logs', lambda: directory(r'D:\Apps\XScreen', prepare=lambda v:(v.reg(r'd:\apps\xscreen'), v.addfile(r'D:\Apps\XScreen\runtime-data\log.txt'))))
     case('reject junction ancestor', lambda: directory(r'D:\Apps\XScreen', True, lambda v:v.dirs.update({key(r'D:\Apps'):0x410})))
     case('reject nested payload junction', lambda: directory(r'D:\Apps\XScreen', True, lambda v:v.dirs.update({key(r'D:\Apps\Assets'):0x410, key(r'D:\Apps\XScreen\Assets'):0x410})))
@@ -469,6 +474,16 @@ def main(report):
             assert len(v.links)==(2 if unrelated else 0)
         assert all('runtime-data' not in p for op,p in v.operations)
     case('uninstall removes owned files/icon/links and preserves data',lambda:removal())
+    def reinstall_with_retained_runtime_data():
+        u=VM(uninst); u.reg(u.v['$INSTDIR'])
+        for item in manifest['files']: u.addfile(u.v['$INSTDIR']+'\\'+item['path'][8:].replace('/','\\'))
+        u.addfile(u.v['$INSTDIR']+r'\runtime-data\app.log','keep')
+        u.macro('customRemoveFiles')
+        i=VM(inst); i.v['$INSTDIR']=u.v['$INSTDIR']
+        i.files,i.dirs,i.links=dict(u.files),dict(u.dirs),dict(u.links)
+        i.call('XScreenValidateDirectory')
+        assert i.files.get(key(u.v['$INSTDIR']+r'\runtime-data\app.log'))=='keep'
+    case('reinstall accepts directory holding only retained runtime-data',reinstall_with_retained_runtime_data)
     case('uninstall preserves unrelated same-name shortcuts',lambda:removal(unrelated=True))
     case('locked payload stops uninstall before registry/shortcut removal',lambda:removal(locked=True))
     def repeated_removal():

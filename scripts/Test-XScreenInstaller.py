@@ -84,6 +84,9 @@ deletes = re.findall(r'^!insertmacro XScreenDeleteOwned "([^"\r\n]+)"$', remove,
 check(set(deletes) == {p.replace("/", "\\") for p in expected} | {"uninstallerIcon.ico", "Uninstall XScreen.exe"}, "Custom removal includes only owned payload, installer icon and uninstaller")
 check(not re.search(r"(?im)^\s*RMDir\s+/r\b", remove), "Custom removal does not recursively delete logs, settings or unowned files")
 check('Delete "$DESKTOP' not in remove and "XScreenLinkTarget" in hooks, "Shortcut removal checks its destination instead of deleting by filename")
+read_shortcut = re.search(r'Function \$\{XSCREEN_PREFIX\}XScreenReadShortcut\n(.*?)\nFunctionEnd', functions, re.S)
+read_code = re.sub(r'(?m)^\s*;.*$', '', read_shortcut[1]) if read_shortcut else ''
+check(read_shortcut is not None and 'GetFullPathName' not in read_code and 'StrCpy $XScreenLinkTarget "$3"' in read_code, "Shortcut target read keeps the stored target without the existence-dependent GetFullPathName")
 static_build = json.loads((release / "static-build.json").read_text())
 check(static_build['generatedExecutablesExecuted'] == 0 and static_build['extractedUninstallers'] == 1, "Build uses static uninstaller extraction without executing generated EXEs")
 uninstaller = (release / 'uninstaller-evidence.bin').read_bytes()

@@ -1,0 +1,67 @@
+{
+  "tag": "v0.3.33-r1",
+  "installerFileVersion": "0.3.33.1",
+  "applicationVersion": "0.3.33",
+  "applicationPayloadChanged": false,
+  "payloadFiles": 523,
+  "staticChecks": 555,
+  "behaviorCases": 69,
+  "failures": 0,
+  "installerExecuted": true,
+  "uninstallerExecuted": true,
+  "formalApplicationStarted": false,
+  "executionScope": "2026-12-27 在沙盒目录 D:\\Temp\\xs-probe\\XScreen 以静默 /S /D=… 实际运行本安装包与卸载器；真实安装目录 D:\\Apps\\XScreen 及其登记未触碰，验证后沙盒目录与登记已清理。",
+  "realMachineChecks": [
+    "安装（XScreen Setup 0.3.33.exe /S /D=D:\\Temp\\xs-probe\\XScreen）exit 0：430 项；HKCU Uninstall\\89f32412-… 与 HKCU Software\\89f32412-… 已写入，安装登记键含 InstallLocation=D:\\Temp\\xs-probe\\XScreen；开始菜单 XScreen\\XScreen.lnk 已创建。",
+    "卸载（Uninstall XScreen.exe /currentuser /S）exit 0：仅剩 runtime-data；两个登记键删除；开始菜单 XScreen 目录及链接删除（缺陷 1 修复）。",
+    "带保留 runtime-data 直接重装到同一路径 exit 0：431 项；登记键与开始菜单链接重建（缺陷 2 修复）。",
+    "再次卸载 exit 0：恢复为仅 runtime-data + 无登记 + 无快捷方式。",
+    "目录含 runtime-data 与外来文件时安装被拒：exit 2，目录未变化。"
+  ],
+  "realMonitorReads": 0,
+  "realMonitorWrites": 0,
+  "defectsFixed": [
+    "卸载/升级清理后开始菜单 XScreen\\XScreen.lnk 残留为死链接：XScreenReadShortcut 原先用 GetFullPathName 归一化读回的存储目标，该指令要求目标文件存在；载荷删除先于快捷方式清理，归一化返回空导致归属比较恒假。改为直接采用 GetPath 返回的存储目标（packaging/functions.nsh）。",
+    "卸载保留 runtime-data 后重装到同一目录被目录守卫拒绝：守卫现放行顶层 runtime-data 普通目录（重解析点与同名文件仍拒绝），其他残留仍拒绝。"
+  ],
+  "defectsNotDefects": [
+    "0.3.32 记录中「卸载登记 InstallLocation 为空」是误读：electron-builder 的 multiUser.nsh 以 !define /ifndef 将 INSTALL_REGISTRY_KEY=Software\\{guid} 与 UNINSTALL_REGISTRY_KEY=Uninstall\\{guid} 定义为两个键；registryAddInstallInfo 把 InstallLocation 写入前者（本轮沙盒安装已核对），XScreenRemovePreviousVersion 读取同一键。"
+  ],
+  "openDefects": [
+    "装机缺少 Microsoft.Windows.Workloads.Resources_ec.dll（ZIP 与 stage 有、安装后没有，原因待查）；本次安装器修订未处理。"
+  ],
+  "codeSigning": "unsigned",
+  "assets": [
+    {
+      "name": "XScreen-Setup-0.3.33.exe",
+      "size": 67182226,
+      "sha256": "f0d6c4fff405720480f9925917b841307f10c9152d592008f2bfd5c4198abd79"
+    },
+    {
+      "name": "XScreen-Setup-0.3.33.exe.blockmap",
+      "size": 70831,
+      "sha256": "db57a2e4837ee9bb692b7aaad6b2933107b486e78e5b0f52fe4219181f90ae25"
+    },
+    {
+      "name": "latest.yml",
+      "size": 345,
+      "sha256": "cd1dabf68cddd8dda382edfc5b85db88a6ecc6e963b4d82f0ea97eeee4cd2e2d"
+    },
+    {
+      "name": "XScreen-0.3.33-win-x64.zip",
+      "size": 89544612,
+      "sha256": "e66b66e58cdda187bcc1b5ff7a2260ad8a513120ba875d7216d4515822d11744"
+    },
+    {
+      "name": "XScreen-0.3.33-files.json",
+      "size": 136735,
+      "sha256": "01f1c71cdafabac8f29f509d4de5fd8f78135533d0b10ce1459f2807189b19e8"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 453,
+      "sha256": "47b63649c48f92cbec69df29490b691ca7f40f7c2efc73b02872930d2951768c"
+    }
+  ],
+  "validationScope": "555 项离线静态检查与 69 项 NSIS 源码 VM 行为回归（0 失败），并在本机沙盒目录实际运行了本安装包与卸载器（安装 → 卸载 → 重装 → 再卸载 → 拒绝外来文件）；真实安装目录未修改，未启动正式应用，显示器读写 0/0；安装包未代码签名。"
+}
