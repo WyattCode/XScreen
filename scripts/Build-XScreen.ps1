@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = "$PSScriptRoot/../artifacts/XScreen-0.3.32-win-x64")
+param([string]$OutputDirectory = "$PSScriptRoot/../artifacts/XScreen-0.3.33-win-x64")
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath("$PSScriptRoot/..")
 $output = [IO.Path]::GetFullPath($OutputDirectory)

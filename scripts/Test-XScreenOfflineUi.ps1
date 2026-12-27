@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.3.32',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.3.33',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$RunName = ('offline-ui-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +21,7 @@ $scenarios = [ordered]@{
     'hotkey-audit' = '--hotkey-audit'
     hotkeys = '--hotkeys'
     'ui-alignment' = '--ui-alignment'
+    'channel-metrics' = '--channel-metrics'
     'window-state' = '--window-state'
     'reset-settings' = '--reset-settings'
     'exit-reset' = '--exit-reset'
