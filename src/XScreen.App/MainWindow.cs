@@ -165,7 +165,7 @@ sealed partial class MainWindow : Window
         };
         try { resizeObserver = new(WinRT.Interop.WindowNative.GetWindowHandle(this), OnMoveSize); }
         catch (Exception ex) { AppLog.Write("window-resize-observer", ex.ToString()); }
-        Closed += (_, _) => { windowStateTimer?.Stop(); resizeObserver?.Dispose(); hotkeys?.Dispose(); trayMenu?.Dispose(); native?.Dispose(); }; root.ActualThemeChanged += (_, _) => UpdatePalette();
+        Closed += (_, _) => { windowStateTimer?.Stop(); resizeObserver?.Dispose(); hotkeys?.Dispose(); trayMenu?.Dispose(); native?.Dispose(); controller.Dispose(); }; root.ActualThemeChanged += (_, _) => UpdatePalette();
         // RequestedTheme was seeded near the top of this constructor, so ActualTheme may
         // already be resolved before the handler above exists and no change event follows.
         // Painting the palette once here makes the seeded choice visible on the first frame.

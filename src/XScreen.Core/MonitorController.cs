@@ -163,13 +163,15 @@ public sealed partial class MonitorController(IMonitorTransport transport) : IDi
         var osd = OsdProtocol.Controls.Where(c => OsdProtocol.Code(c) == code).ToArray();
         return osd.Length != 1 || OsdProtocol.Decode(osd[0], value).Recognized;
     }
-    // Snapshot rule: numeric controls must be in range, but OSD enums are allowed through
-    // unrecognised so the UI can show the raw value honestly instead of losing all fields.
+    // Snapshot rule: numeric controls must be in range, but a value off the write step is
+    // allowed through as well: the monitor's own OSD can hold such a value, one channel then
+    // reports unavailable instead of latching a whole-session fault. OSD enums are allowed
+    // through unrecognised so the UI can show the raw value honestly instead of losing fields.
     static bool IsUsableSnapshotValue(byte code, MonitorValue value)
     {
         if (value.Code != code || !value.Success) return false;
         var spec = ControlSpec.ByCode(code);
-        return spec == null || ValidRead(spec, value);
+        return spec == null || (value.Maximum is > 0 and <= 100 && value.Current <= value.Maximum);
     }
     // Never called automatically. This operation contains reads only and cannot
     // resume an uncertain write. Pending requests from the old generation stay invalid.

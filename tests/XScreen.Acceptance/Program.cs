@@ -47,6 +47,11 @@ var startupFake = new FakeTransport();
 var startup = new MonitorController(startupFake);
 await startup.EnumerateAsync(); await startup.ReadAsync(supported); await startup.ReadAsync(supported);
 Assert(startupFake.Writes == 0, "Startup and refresh must never write");
+var offStepFake = new FakeTransport { OnRead = (f, code) => new(code, true, code == 0x87 ? 55u : f.Value, 100) };
+var offStep = new MonitorController(offStepFake);
+var offStepSnapshot = await offStep.ReadAsync(supported);
+Assert(!offStep.Halted && offStepSnapshot.Get(0x87)?.Current == 55 && offStepFake.Writes == 0,
+    "A sharpness value set from the monitor OSD off the write step stays in the snapshot instead of latching a fault");
 const int checksumError = unchecked((int)0xC026258B);
 var replayFake = new FakeTransport(); bool failPreRead = false;
 replayFake.OnRead = (f, code) => code == 0x10 && failPreRead ? new(code, false, 0, 0, checksumError)
