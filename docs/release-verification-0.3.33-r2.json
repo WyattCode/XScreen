@@ -1,0 +1,68 @@
+{
+  "tag": "v0.3.33-r2",
+  "installerFileVersion": "0.3.33.2",
+  "applicationVersion": "0.3.33",
+  "applicationPayloadChanged": false,
+  "payloadFiles": 523,
+  "staticChecks": 556,
+  "behaviorCases": 73,
+  "failures": 0,
+  "installerExecuted": true,
+  "uninstallerExecuted": true,
+  "formalApplicationStarted": false,
+  "executionScope": "2026-12-27 在沙盒目录 D:\\Temp\\xs-probe\\XScreen 以静默 /S /D=… 实际运行修订 1 安装包、本修订安装包与卸载器；真实安装目录 D:\\Apps\\XScreen 及其登记未触碰，验证后沙盒目录与登记已清理。",
+  "realMachineChecks": [
+    "修订 1 安装 exit 0：524 个文件，Microsoft.Windows.Workloads.Resources_ec.dll 缺失（复现缺陷），登记键与开始菜单链接存在。",
+    "本修订覆盖升级（静默 /S /D=D:\\Temp\\xs-probe\\XScreen）exit 0：525 个文件，Resources_ec.dll 到位，DisplayVersion=0.3.33、InstallLocation 正确，开始菜单链接重建。",
+    "卸载（Uninstall XScreen.exe /currentuser /S）exit 0：0 个文件，开始菜单链接与 Uninstall\\89f32412-… / Software\\89f32412-… 两键删除。",
+    "另（修订 1 验证，本轮可复核）：带保留 runtime-data 直接重装 exit 0；runtime-data 与外来文件并存时安装被拒 exit 2。"
+  ],
+  "realMonitorReads": 0,
+  "realMonitorWrites": 0,
+  "defectsFixed": [
+    "装机缺少 Microsoft.Windows.Workloads.Resources_ec.dll：该文件是载荷中唯一的 ARM64EC 二进制（PE 机器类型 0xAA64），electron-builder 自带 7za 自动为其选择 ARM64 BCJ 过滤器，nsis7z.dll 内嵌的旧 7z SDK 无法解码并在解包时静默跳过（安装包内文件完整、清单哈希一致）。scripts/Build-XScreenInstaller.cjs 设置 ELECTRON_BUILDER_7Z_FILTER=BCJ2 强制可解的过滤器；static-build.json 记录 sevenZipFilter=BCJ2。",
+    "从 0.3.32 / 0.3.33 覆盖升级被拒：XScreenRemovePreviousVersion 的 DisplayVersion 白名单补上 0.3.32、0.3.33（两者载荷路径集合与本版 523 项完全一致，ownedPaths 逐项覆盖）；tests/Fixtures/installer-upgrade-reference.json 的 supportedVersions 增加两项、sourceManifests 补录 0.3.33 清单哈希。"
+  ],
+  "fixedInPreviousRevision": [
+    "卸载/升级清理后开始菜单 XScreen\\XScreen.lnk 残留为死链接（XScreenReadShortcut 改用 GetPath 原始目标，不经 GetFullPathName）。",
+    "卸载保留 runtime-data 后重装到同一目录被目录守卫拒绝（守卫放行顶层 runtime-data 普通目录）。"
+  ],
+  "openNotes": [
+    "载荷里的 Microsoft.Windows.Workloads.Resources_ec.dll 是 ARM64EC 变体，而应用是 x64；其余 WinRT 资源 DLL 为 x64（0x8664）。.deps.json 未引用它。本次不改动载荷（无 .NET SDK 无法重建，且应用不依赖它），仅保证其正确落盘。",
+    "0.3.32 记录的「卸载登记 InstallLocation 为空」系误读：multiUser.nsh 将 INSTALL_REGISTRY_KEY=Software\\{guid} 与 UNINSTALL_REGISTRY_KEY=Uninstall\\{guid} 定义为两个独立键，InstallLocation 写入前者（本轮沙盒登记已见 DisplayVersion=0.3.33、InstallLocation=沙盒路径）。"
+  ],
+  "codeSigning": "unsigned",
+  "assets": [
+    {
+      "name": "XScreen-Setup-0.3.33.exe",
+      "size": 67192590,
+      "sha256": "e68a91854badd278e9e863ed83a65e0959d2d02bcd05ca0bc59419b3ea5cd528"
+    },
+    {
+      "name": "XScreen-Setup-0.3.33.exe.blockmap",
+      "size": 71045,
+      "sha256": "246254e74d8391b7c455bcc46c7efe72854c9811aefc28dafaafb3f098a6b213"
+    },
+    {
+      "name": "latest.yml",
+      "size": 345,
+      "sha256": "07c530bf6db64dc2da8d8228dff6a757d05a0bc477c76f18151a396b84674441"
+    },
+    {
+      "name": "XScreen-0.3.33-win-x64.zip",
+      "size": 89544612,
+      "sha256": "e66b66e58cdda187bcc1b5ff7a2260ad8a513120ba875d7216d4515822d11744"
+    },
+    {
+      "name": "XScreen-0.3.33-files.json",
+      "size": 136735,
+      "sha256": "01f1c71cdafabac8f29f509d4de5fd8f78135533d0b10ce1459f2807189b19e8"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 453,
+      "sha256": "a0cabae212d3ab519f9574147869146f3370e76b498b69f95c71c1ee76c800ec"
+    }
+  ],
+  "validationScope": "556 项离线静态检查与 73 项 NSIS 源码 VM 行为回归（0 失败），并在本机沙盒目录实际运行修订 1 安装、本修订覆盖升级与卸载（安装后 523 个载荷文件与清单逐项哈希一致）；真实安装目录未修改，未启动正式应用，显示器读写 0/0；安装包未代码签名。"
+}

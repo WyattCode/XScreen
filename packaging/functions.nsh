@@ -15,6 +15,8 @@ Function XScreenRemovePreviousVersion
   ${If} $0 != "0.3.29"
   ${AndIf} $0 != "0.3.30"
   ${AndIf} $0 != "0.3.31"
+  ${AndIf} $0 != "0.3.32"
+  ${AndIf} $0 != "0.3.33"
     !insertmacro XScreenFail "无法确认旧安装的文件范围，已停止升级；不会运行未知的旧卸载器。"
   ${EndIf}
   StrCpy $XScreenTargetDir $INSTDIR

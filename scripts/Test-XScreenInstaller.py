@@ -88,6 +88,8 @@ read_shortcut = re.search(r'Function \$\{XSCREEN_PREFIX\}XScreenReadShortcut\n(.
 read_code = re.sub(r'(?m)^\s*;.*$', '', read_shortcut[1]) if read_shortcut else ''
 check(read_shortcut is not None and 'GetFullPathName' not in read_code and 'StrCpy $XScreenLinkTarget "$3"' in read_code, "Shortcut target read keeps the stored target without the existence-dependent GetFullPathName")
 static_build = json.loads((release / "static-build.json").read_text())
+builder_patch = (root / "scripts/Build-XScreenInstaller.cjs").read_text(encoding="utf-8-sig")
+check("ELECTRON_BUILDER_7Z_FILTER = 'BCJ2'" in builder_patch and static_build.get("sevenZipFilter") == "BCJ2", "Payload archive forces the BCJ2 filter that the bundled nsis7z plugin can decode")
 check(static_build['generatedExecutablesExecuted'] == 0 and static_build['extractedUninstallers'] == 1, "Build uses static uninstaller extraction without executing generated EXEs")
 uninstaller = (release / 'uninstaller-evidence.bin').read_bytes()
 uheader = uninstaller.find(b"\xef\xbe\xad\xdeNullsoftInst") - 4

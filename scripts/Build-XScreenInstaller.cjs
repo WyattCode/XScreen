@@ -12,6 +12,11 @@ async function main() {
   const root = path.resolve(__dirname, '..');
   if (require('app-builder-lib/package.json').version !== '26.15.3')
     throw new Error('Re-audit the static NSIS adapter before changing builder version');
+  // The bundled 7za auto-selects the ARM64 BCJ filter for the ARM64EC payload file
+  // Microsoft.Windows.Workloads.Resources_ec.dll. The older 7z SDK inside nsis7z.dll
+  // cannot decode that filter and silently drops the file during installation.
+  // Force BCJ2, which nsis7z supports; it is a lossless transform for any content.
+  process.env.ELECTRON_BUILDER_7Z_FILTER = 'BCJ2';
   // Fail closed: no Wine/Windows VM fallback may launch a generated executable.
   WineVmManager.prototype.exec = async () => { throw new Error('Generated executable execution is forbidden'); };
   let extracted = 0;
@@ -75,6 +80,7 @@ async function main() {
   await fs.writeFile(path.join(root, 'release/static-build.json'), JSON.stringify({
     builder: '26.15.3', uninstallerGeneration: 'UninstallerReader static extraction',
     generatedExecutablesExecuted: 0, extractedUninstallers: extracted, uninstallerSha256,
+    sevenZipFilter: 'BCJ2',
     upgradePolicy: 'validated owned-file cleanup; no legacy uninstaller execution', sourceHashes
   }, null, 2));
 }

@@ -2,7 +2,9 @@
   "supportedVersions": [
     "0.3.29",
     "0.3.30",
-    "0.3.31"
+    "0.3.31",
+    "0.3.32",
+    "0.3.33"
   ],
   "sourceManifests": [
     {
@@ -24,6 +26,11 @@
       "version": "0.3.32",
       "files": 523,
       "manifestSha256": "07a4de570237d6f203192488a1175e4ebbea676af5ff1da2f0a9fa2021374db1"
+    },
+    {
+      "version": "0.3.33",
+      "files": 523,
+      "manifestSha256": "01f1c71cdafabac8f29f509d4de5fd8f78135533d0b10ce1459f2807189b19e8"
     }
   ],
   "ownedPaths": [
